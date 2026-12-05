@@ -7,7 +7,9 @@ continuity, structured output, and an approval-gated save step.
 **Hackathon entry for [Cortensor Hackathon #5](https://dorahacks.io/hackathon/2418/detail)**
 (DoraHacks, build period Oct 16 – Dec 18, 2026 PT; submission cutoff
 Dec 19, 2026 15:59 Beijing time). No frontend, no multi-agent setup: one
-agent, four tools, one useful workflow that runs end to end.
+agent, four tools, one useful workflow. The demo needs a capable model
+backend: with a strong hosted model it runs end to end; small local
+models are flaky with this SDK (see FEEDBACK.md finding 9).
 
 ## What it does
 
@@ -54,7 +56,7 @@ Free options that work with this project:
 
 | Path | What it needs |
 | --- | --- |
-| Ollama (local) | No account, no key. Install Ollama, pull a model (e.g. `llama3.1`), use the `ollama` preset. |
+| Ollama (local) | No account, no key. Install Ollama, pull a model (e.g. `llama3.1`), use the `ollama` preset. **Important:** set `providers.ollama.tool_call_strategy` to `"native"` in `agents.json` — the default `"fallback"` (text-based tool calling) fails with small models. Even with `"native"`, small local models are flaky with this SDK's task-update contract; see FEEDBACK.md finding 9. |
 | OpenRouter free models | An OpenRouter account and `OPENROUTER_API_KEY`; use a model ID ending in `:free`. |
 | Z.ai `glm-4.7-flash` | A Z.ai account and `ZAI_API_KEY`; the free model with function calling. Pass it explicitly — the `zai` preset defaults to the paid `glm-5.2`. |
 
