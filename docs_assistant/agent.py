@@ -39,7 +39,13 @@ INSTRUCTIONS = (
     "confidence to low instead of inventing an answer. "
     "When the user asks to save an answer, use save_answer; saving needs "
     "operator approval and you must show the exact file first. "
-    "Keep answers short and concrete."
+    "Keep answers short and concrete. "
+    "NEVER call save_answer unless the user explicitly asks you to save the "
+    "answer in this turn. Answering a question is not saving; do not call "
+    "save_answer to answer a question. "
+    "Your final reply must be the structured Answer: the answer text, the "
+    "sources list, and the confidence level. Never reply with free-form "
+    "Markdown prose; always return the structured answer."
 )
 
 
