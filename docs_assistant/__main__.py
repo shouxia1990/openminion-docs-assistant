@@ -20,6 +20,7 @@ import argparse
 import os
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 from openminion import (
     AgentOutputValidationError,
@@ -29,8 +30,10 @@ from openminion import (
 
 from .agent import (
     ask_operator,
+    auto_approve,
     build_agent,
     format_result,
+    markdown_to_answer,
     run_question,
 )
 
@@ -99,9 +102,29 @@ def _cmd_demo(args) -> int:
         with _build(args) as agent:
             for i, question in enumerate(DEMO_QUESTIONS, 1):
                 print(f"\n=== demo {i}/{len(DEMO_QUESTIONS)}: {question}")
-                result = run_question(
-                    agent, question, timeout_seconds=args.timeout
-                )
+                try:
+                    result = run_question(
+                        agent, question, timeout_seconds=args.timeout,
+                        approval_callback=auto_approve,
+                    )
+                except AgentOutputValidationError as exc:
+                    # Demo fallback: the model answered in free Markdown
+                    # instead of the structured Answer. Convert it and
+                    # continue with the next question instead of failing
+                    # the whole demo. An empty reply has nothing to
+                    # convert, so it still fails.
+                    if not (exc.raw_text or "").strip():
+                        raise
+                    print("answer failed validation; converting Markdown to "
+                          "structured Answer:", file=sys.stderr)
+                    converted = markdown_to_answer(exc.raw_text)
+                    print(format_result(SimpleNamespace(
+                        output=converted,
+                        text=converted.answer,
+                        session_id=args.session,
+                        run_id="converted",
+                    )))
+                    continue
                 print(format_result(result))
         return 0
     except ProviderError as exc:

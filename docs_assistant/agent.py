@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -162,6 +163,61 @@ def ask_operator(tool_name: str, args: dict, approval_id: str) -> bool:
     return decision in ("y", "yes")
 
 
+def auto_approve(tool_name: str, args: dict, approval_id: str) -> bool:
+    """Approval callback for the demo: auto-approve and log it.
+
+    The demo runs unattended, so there is no operator to ask. Approving a
+    tool call here only lets the agent continue (e.g. a stray save_answer
+    writes one Markdown file under outputs/); the final answer is still
+    validated against the Answer schema, so this cannot smuggle in a bad
+    answer. Used only by the demo command.
+    """
+    print("\n--- approval auto-granted (demo) ---", file=sys.stderr)
+    print(f"tool: {tool_name}", file=sys.stderr)
+    print(f"args: {json.dumps(args, ensure_ascii=False, indent=2)}", file=sys.stderr)
+    print(f"approval id: {approval_id}", file=sys.stderr)
+    return True
+
+
+def markdown_to_answer(raw_text: str) -> Answer:
+    """Convert a free-form Markdown reply into a structured Answer.
+
+    Fallback for models that ignore the structured-output instruction and
+    return plain Markdown. The body becomes the answer, doc filenames
+    mentioned in the text (or listed on a 'Sources:' line) become the
+    sources, and confidence is low because the model did not follow the
+    structured format. The returned Answer is a validated pydantic model,
+    so this still goes through the Answer schema.
+    """
+    text = (raw_text or "").strip()
+    sources: list[str] = []
+    body_lines: list[str] = []
+    for line in text.splitlines():
+        stripped = line.strip()
+        # A "Sources:" line lists doc files; fold them into sources.
+        if stripped.lower().startswith("sources:"):
+            rest = stripped[len("Sources:"):].strip()
+            for part in re.split(r"[,;\s]+", rest):
+                name = part.strip().strip("`\"'()[]")
+                if name.endswith(".md"):
+                    sources.append(name)
+            continue
+        body_lines.append(line)
+        # Any doc filename mentioned inline is a source.
+        for name in re.findall(r"\b\d{2}-[a-z0-9][a-z0-9\-]*\.md\b", line):
+            if name not in sources:
+                sources.append(name)
+    # Dedupe, preserving order.
+    seen: set[str] = set()
+    deduped: list[str] = []
+    for name in sources:
+        if name not in seen:
+            seen.add(name)
+            deduped.append(name)
+    answer = "\n".join(body_lines).strip() or text
+    return Answer(answer=answer, sources=deduped, confidence="low")
+
+
 def run_question(
     agent: Agent,
     question: str,
@@ -197,10 +253,12 @@ __all__ = [
     "ProviderError",
     "TurnTimeoutError",
     "ask_operator",
+    "auto_approve",
     "build_agent",
     "configure",
     "format_result",
     "list_docs",
+    "markdown_to_answer",
     "read_doc",
     "run_question",
     "save_answer",
