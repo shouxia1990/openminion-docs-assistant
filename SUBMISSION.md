@@ -10,7 +10,7 @@ with citations, session continuity, structured output, and an approval-gated
 save step.
 
 - Public repository: https://github.com/shouxia1990/openminion-docs-assistant
-- Demo video (1–5 min): <link to be added after recording>
+- Demo video (1–5 min): https://github.com/shouxia1990/openminion-docs-assistant/releases/download/demo-video-20261206/openminion-docs-assistant-demo.mp4
 - SDK: `openminion==0.1.25`, Python 3.11+
 - License: MIT
 
